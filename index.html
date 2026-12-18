@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>سرّ اللون المفقود 🧪</title>
+  <style>
+    :root {
+      --bg-navy: #0b1026;
+      --bg-indigo: #1e1b4b;
+      --bg-purple: #312e81;
+      --accent-blue: #38bdf8;
+      --accent-pink: #f472b6;
+      --panel-bg: rgba(15, 23, 56, 0.84);
+      --panel-border: rgba(148, 163, 255, 0.32);
+      --text-main: #f8fafc;
+      --text-soft: #cbd5e1;
+      --success: #34d399;
+      --error: #fb7185;
+      --font-ar: "Tajawal", "Cairo", "Segoe UI", Tahoma, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #312e81 0%, #1e1b4b 45%, #0b1026 100%);
+      font-family: var(--font-ar);
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    .app-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* كاميرا المشاهد السينمائية التلقائية ثنائية الأبعاد */
+    .camera-rig {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform-origin: 50% 50%;
+      transition: transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .camera-rig.cam-intro { transform: scale(1) translate(0%, 0%); }
+    .camera-rig.cam-beaker { transform: scale(1.22) translate(10%, -4%); }
+    .camera-rig.cam-heat { transform: scale(1.26) translate(-10%, -6%); }
+    .camera-rig.cam-explain { transform: scale(1.2) translate(-8%, -2%); }
+    .camera-rig.cam-end { transform: scale(1.03) translate(0%, 1%); }
+
+    #lab-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* شارة المشهد وأزرار الصوت العلوية */
+    .scene-badge {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 40;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .scene-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-pink);
+      box-shadow: 0 0 8px var(--accent-pink);
+      transition: background 0.6s ease, box-shadow 0.6s ease;
+    }
+    .scene-dot.blue {
+      background: var(--accent-blue);
+      box-shadow: 0 0 8px var(--accent-blue);
+    }
+
+    .top-controls {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 40;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      color: var(--text-main);
+      backdrop-filter: blur(8px);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: var(--font-ar);
+      font-size: 12px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+    .icon-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent-pink);
+    }
+    .icon-btn:active { transform: scale(0.95); }
+    .icon-btn.muted {
+      opacity: 0.65;
+      border-color: rgba(251, 113, 133, 0.5);
+    }
+
+    /* البطاقات الجانبية الصغيرة والمنظمة */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .side-card {
+      position: fixed;
+      pointer-events: auto;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      padding: 12px 14px;
+      max-width: 300px;
+      width: 90vw;
+      box-shadow: 0 12px 30px rgba(4, 7, 20, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      opacity: 0;
+      transform: translateY(14px) scale(0.97);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .side-card.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .side-card.hidden-pos {
+      pointer-events: none;
+    }
+
+    #intro-card { bottom: 18px; right: 18px; max-width: 325px; border-color: rgba(244, 114, 182, 0.45); }
+    #quiz-card { top: 60px; right: 16px; max-width: 280px; border-color: rgba(56, 189, 248, 0.45); }
+    #heat-card { top: 60px; left: 16px; max-width: 275px; border-color: rgba(244, 114, 182, 0.45); }
+    #explain-card { top: 56px; left: 16px; max-width: 295px; border-color: rgba(56, 189, 248, 0.48); }
+    #end-card {
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      max-width: 340px;
+      text-align: center;
+      border-color: rgba(52, 211, 153, 0.48);
+    }
+    #end-card.visible { transform: translateX(-50%) translateY(0); }
+
+    .game-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 4px;
+      background: linear-gradient(90deg, #f9a8d4, #e2e8f0, #7dd3fc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .card-subtitle {
+      font-size: 11.5px;
+      color: var(--text-soft);
+      margin-bottom: 8px;
+    }
+    .card-text {
+      font-size: 12.5px;
+      color: #f1f5f9;
+      margin-bottom: 10px;
+    }
+
+    .primary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-family: var(--font-ar);
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 55%, #0ea5e9 100%);
+      box-shadow: 0 6px 18px rgba(236, 72, 153, 0.38);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .primary-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(56, 189, 248, 0.42); }
+    .primary-btn:active { transform: scale(0.96); }
+
+    /* خيارات السؤال التفاعلي */
+    .quiz-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #7dd3fc;
+      margin-bottom: 8px;
+    }
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .opt-btn {
+      width: 100%;
+      text-align: right;
+      background: rgba(30, 41, 82, 0.78);
+      border: 1px solid rgba(148, 163, 255, 0.28);
+      color: #f1f5f9;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: var(--font-ar);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.18);
+    }
+    .opt-btn.correct {
+      background: rgba(52, 211, 153, 0.22);
+      border-color: var(--success);
+      color: #d1fae5;
+    }
+    .opt-btn.wrong {
+      background: rgba(251, 113, 133, 0.22);
+      border-color: var(--error);
+      color: #ffe4e6;
+      animation: shakeX 0.35s ease;
+    }
+
+    .feedback-pill {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      padding: 5px 8px;
+      display: none;
+      text-align: center;
+    }
+    .feedback-pill.show-ok {
+      display: block;
+      background: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+    .feedback-pill.show-err {
+      display: block;
+      background: rgba(251, 113, 133, 0.18);
+      color: #fda4af;
+      border: 1px solid rgba(251, 113, 133, 0.4);
+    }
+
+    /* التفسير العلمي */
+    .compare-row {
+      background: rgba(11, 16, 38, 0.58);
+      border: 1px solid rgba(148, 163, 255, 0.2);
+      border-radius: 10px;
+      padding: 7px 9px;
+      margin-bottom: 6px;
+      font-size: 11.5px;
+    }
+    .compare-row .label {
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+    .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .swatch.pink { background: #ec4899; box-shadow: 0 0 6px #ec4899; }
+    .swatch.blue { background: #2563eb; box-shadow: 0 0 6px #38bdf8; }
+
+    .formula {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: "Courier New", Consolas, monospace;
+      font-weight: 700;
+      color: #fde68a;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 11.5px;
+    }
+    .equation-box {
+      direction: ltr;
+      unicode-bidi: isolate;
+      text-align: center;
+      background: linear-gradient(90deg, rgba(236, 72, 153, 0.18), rgba(56, 189, 248, 0.18));
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      border-radius: 10px;
+      padding: 6px 8px;
+      margin: 7px 0;
+      font-family: "Courier New", Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .heat-progress-wrap {
+      margin-top: 6px;
+      height: 6px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .heat-progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ec4899, #8b5cf6, #2563eb);
+      border-radius: 999px;
+      transition: width 4.8s linear;
+    }
+
+    /* حركات SVG الكرتونية 2D */
+    @keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.016); } }
+    @keyframes headBob { 0%, 100% { transform: rotate(0deg); } 35% { transform: rotate(-2.5deg); } 70% { transform: rotate(2deg); } }
+    @keyframes waveArm { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(-42deg); } }
+    @keyframes pointArm { 0%, 100% { transform: rotate(36deg); } 50% { transform: rotate(46deg); } }
+    @keyframes blinkEye { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+    @keyframes talkMouth { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1.18); } }
+    @keyframes bubbleRise { 0% { transform: translateY(0) scale(0.7); opacity: 0; } 25% { opacity: 0.9; } 100% { transform: translateY(-60px) scale(1.1); opacity: 0; } }
+    @keyframes steamRise { 0% { transform: translateY(0) translateX(0); opacity: 0; } 30% { opacity: 0.55; } 100% { transform: translateY(-76px) translateX(8px); opacity: 0; } }
+    @keyframes flameFlicker { 0%, 100% { transform: scaleY(1) skewX(0deg); } 50% { transform: scaleY(1.16) skewX(3deg); } }
+    @keyframes particleFloat { 0%, 100% { transform: translateY(0px); opacity: 0.25; } 50% { transform: translateY(-18px); opacity: 0.65; } }
+    @keyframes confettiFall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(105vh) rotate(360deg); opacity: 0; } }
+    @keyframes shakeX { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+    .scientist-body-breathe { transform-origin: 270px 410px; animation: breathe 3.6s ease-in-out infinite; }
+    .scientist-head { transform-origin: 270px 268px; animation: headBob 4.2s ease-in-out infinite; }
+    .eye-blink { transform-box: fill-box; transform-origin: center; animation: blinkEye 4.6s infinite; }
+    .mouth-talk { transform-box: fill-box; transform-origin: center; transform: scaleY(0.35); }
+    .speaking .mouth-talk { animation: talkMouth 0.24s ease-in-out infinite; }
+
+    .arm-right { transform-origin: 224px 305px; transition: transform 0.6s ease; }
+    .arm-left { transform-origin: 316px 305px; transition: transform 0.6s ease; }
+    .arm-wave { animation: waveArm 1.15s ease-in-out infinite; }
+    .arm-point { animation: pointArm 1.8s ease-in-out infinite; }
+
+    .float-p { animation: particleFloat 5s ease-in-out infinite; }
+    .heat-fx { opacity: 0; transition: opacity 0.8s ease; }
+    .heat-fx.active { opacity: 1; }
+    .flame-inner { transform-box: fill-box; transform-origin: bottom center; animation: flameFlicker 0.28s ease-in-out infinite; }
+    .bubble { animation: bubbleRise 1.9s ease-in infinite; }
+    .bubble.b2 { animation-delay: 0.45s; }
+    .bubble.b3 { animation-delay: 0.9s; }
+    .bubble.b4 { animation-delay: 1.35s; }
+    .steam { animation: steamRise 2.6s ease-out infinite; }
+    .steam.s2 { animation-delay: 0.8s; }
+    .steam.s3 { animation-delay: 1.5s; }
+
+    #cobalt-liquid, #cobalt-surface { transition: fill 4.8s ease-in-out; }
+
+    .celebration-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 30;
+      overflow: hidden;
+      display: none;
+    }
+    .celebration-layer.active { display: block; }
+    .star-piece {
+      position: absolute;
+      top: -20px;
+      font-size: 18px;
+      animation: confettiFall 3.8s linear infinite;
+    }
+
+    @media (max-width: 720px) {
+      .side-card { max-width: 92vw; padding: 10px 12px; font-size: 12px; }
+      #intro-card { right: 4vw; bottom: 12px; }
+      #quiz-card { top: 56px; right: 4vw; max-width: 245px; }
+      #heat-card, #explain-card { top: 56px; left: 4vw; max-width: 255px; }
+      .game-title { font-size: 16px; }
+      .camera-rig.cam-beaker { transform: scale(1.14) translate(6%, -3%); }
+      .camera-rig.cam-heat { transform: scale(1.16) translate(-6%, -5%); }
+      .camera-rig.cam-explain { transform: scale(1.12) translate(-4%, -2%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-viewport">
+    <!-- شارة المشهد الحالي -->
+    <div class="scene-badge">
+      <span class="scene-dot" id="scene-dot"></span>
+      <span id="scene-label">المشهد 1: دخول المختبر</span>
+    </div>
+
+    <!-- أزرار التحكم بالصوت وإعادة السماع -->
+    <div class="top-controls">
+      <button class="icon-btn" id="btn-mute" title="تشغيل أو كتم الصوت">🔊</button>
+      <button class="icon-btn" id="btn-replay-voice" title="إعادة الصوت">🔁 إعادة الصوت</button>
+    </div>
+
+    <!-- مسرح المختبر الكرتوني ثنائي الأبعاد -->
+    <div class="camera-rig cam-intro" id="camera-rig">
+      <svg id="lab-svg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0b1026" />
+            <stop offset="55%" stop-color="#1e1b4b" />
+            <stop offset="100%" stop-color="#0b1026" />
+          </linearGradient>
+          <radialGradient id="glowPink" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f472b6" stop-opacity="0.34" />
+            <stop offset="100%" stop-color="#f472b6" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="glowBlue" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="tableTop" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#312e81" />
+            <stop offset="100%" stop-color="#1e1b4b" />
+          </linearGradient>
+          <linearGradient id="tableFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#17153b" />
+            <stop offset="100%" stop-color="#0b1026" />
+          </linearGradient>
+          <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45" />
+            <stop offset="22%" stop-color="#bae6fd" stop-opacity="0.16" />
+            <stop offset="78%" stop-color="#bae6fd" stop-opacity="0.08" />
+            <stop offset="100%" stop-color="#ffffff" stop-opacity="0.38" />
+          </linearGradient>
+          <linearGradient id="flameGrad" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#f97316" />
+            <stop offset="55%" stop-color="#facc15" />
+            <stop offset="100%" stop-color="#fef08a" />
+          </linearGradient>
+          <linearGradient id="coatGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="100%" stop-color="#dbeafe" />
+          </linearGradient>
+        </defs>
+
+        <!-- جدار المختبر -->
+        <rect x="0" y="0" width="960" height="540" fill="url(#wallGrad)" />
+
+        <!-- إضاءات كرتونية ناعمة -->
+        <circle cx="655" cy="230" r="220" fill="url(#glowPink)" id="ambient-glow-1" />
+        <circle cx="260" cy="210" r="210" fill="url(#glowBlue)" />
+
+        <!-- جزيئات ضوئية عائمة في الخلفية -->
+        <g fill="#7dd3fc">
+          <circle cx="150" cy="280" r="3" class="float-p" />
+          <circle cx="460" cy="250" r="2.5" class="float-p" style="animation-delay:1.2s" />
+          <circle cx="810" cy="270" r="3" class="float-p" style="animation-delay:2.1s" fill="#f472b6" />
+          <circle cx="520" cy="110" r="2.5" class="float-p" style="animation-delay:0.8s" fill="#f9a8d4" />
+          <circle cx="340" cy="95" r="2" class="float-p" style="animation-delay:1.8s" />
+        </g>
+
+        <!-- مصابيح سقفية -->
+        <g opacity="0.9">
+          <line x1="250" y1="0" x2="250" y2="48" stroke="#64748b" stroke-width="3" />
+          <path d="M220 56 Q250 38 280 56 Z" fill="#312e81" stroke="#38bdf8" stroke-width="1.5" />
+          <ellipse cx="250" cy="58" rx="18" ry="5" fill="#bae6fd" opacity="0.85" />
+          <line x1="690" y1="0" x2="690" y2="48" stroke="#64748b" stroke-width="3" />
+          <path d="M660 56 Q690 38 720 56 Z" fill="#312e81" stroke="#f472b6" stroke-width="1.5" />
+          <ellipse cx="690" cy="58" rx="18" ry="5" fill="#fbcfe8" opacity="0.85" />
+        </g>
+
+        <!-- لوحة علمية -->
+        <g transform="translate(360, 82)">
+          <rect x="0" y="0" width="215" height="122" rx="12" fill="#0f1738" stroke="#475599" stroke-width="3" />
+          <rect x="8" y="8" width="199" height="106" rx="8" fill="#141e47" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1" />
+          <text x="108" y="34" text-anchor="middle" fill="#f9a8d4" font-size="13" font-weight="bold">تفاعل ماء التبلور</text>
+          <circle cx="52" cy="70" r="10" fill="#ec4899" opacity="0.85" />
+          <ellipse cx="52" cy="70" rx="22" ry="8" fill="none" stroke="#93c5fd" stroke-width="1.5" transform="rotate(-25 52 70)" />
+          <ellipse cx="52" cy="70" rx="22" ry="8" fill="none" stroke="#f9a8d4" stroke-width="1.5" transform="rotate(25 52 70)" />
+          <text x="135" y="64" text-anchor="middle" fill="#e2e8f0" font-size="11" font-family="monospace">CoCl₂·6H₂O</text>
+          <text x="135" y="84" text-anchor="middle" fill="#7dd3fc" font-size="11" font-family="monospace">→ CoCl₂ + 6H₂O</text>
+        </g>
+
+        <!-- رفوف المختبر وقوارير -->
+        <g>
+          <rect x="65" y="155" width="160" height="10" rx="5" fill="#2d3b72" stroke="#60a5fa" stroke-opacity="0.4" />
+          <g transform="translate(88, 108)">
+            <rect x="0" y="14" width="24" height="33" rx="6" fill="url(#glassGrad)" stroke="#93c5fd" stroke-width="1.5" />
+            <rect x="4" y="28" width="16" height="16" rx="3" fill="#a855f7" opacity="0.85" />
+            <rect x="6" y="4" width="12" height="10" rx="2" fill="#cbd5e1" opacity="0.6" />
+          </g>
+          <g transform="translate(132, 114)">
+            <polygon points="10,0 24,0 32,41 2,41" fill="url(#glassGrad)" stroke="#f9a8d4" stroke-width="1.5" />
+            <polygon points="6,24 28,24 31,40 3,40" fill="#ec4899" opacity="0.78" />
+          </g>
+          <g transform="translate(182, 116)">
+            <rect x="0" y="8" width="18" height="31" rx="8" fill="url(#glassGrad)" stroke="#7dd3fc" stroke-width="1.5" />
+            <rect x="3" y="22" width="12" height="14" rx="5" fill="#38bdf8" opacity="0.85" />
+          </g>
+
+          <rect x="720" y="155" width="165" height="10" rx="5" fill="#2d3b72" stroke="#f472b6" stroke-opacity="0.4" />
+          <g transform="translate(745, 110)">
+            <rect x="0" y="12" width="22" height="33" rx="5" fill="url(#glassGrad)" stroke="#7dd3fc" stroke-width="1.5" />
+            <rect x="3" y="26" width="16" height="16" rx="3" fill="#0ea5e9" opacity="0.85" />
+          </g>
+          <g transform="translate(790, 108)">
+            <polygon points="12,0 24,0 36,47 0,47" fill="url(#glassGrad)" stroke="#93c5fd" stroke-width="1.5" />
+            <polygon points="5,30 31,30 35,45 1,45" fill="#8b5cf6" opacity="0.85" />
+          </g>
+          <g transform="translate(842, 120)">
+            <circle cx="13" cy="22" r="13" fill="url(#glassGrad)" stroke="#f9a8d4" stroke-width="1.5" />
+            <path d="M2 23 A11 11 0 0 0 24 23 Z" fill="#f472b6" opacity="0.8" />
+          </g>
+        </g>
+
+        <!-- شخصية العالمة الكرتونية 2D المحدّثة -->
+        <g id="scientist-char">
+          <ellipse cx="270" cy="410" rx="60" ry="12" fill="#090d24" opacity="0.55" />
+          <g class="scientist-body-breathe">
+            <!-- خصلات الشعر الكستنائي المنسدلة خلف الكتفين -->
+            <path d="M225 224 C213 254, 212 294, 225 325 C231 336, 239 330, 235 314 C230 288, 232 254, 239 230 Z" fill="#92400e" />
+            <path d="M315 224 C327 254, 328 294, 315 325 C309 336, 301 330, 305 314 C310 288, 308 254, 301 230 Z" fill="#92400e" />
+            <path d="M222 246 C219 268, 220 292, 226 312" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" opacity="0.7" />
+            <path d="M318 246 C321 268, 320 292, 314 312" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" opacity="0.7" />
+
+            <!-- الكنزة الداخلية البنفسجية العميقة -->
+            <path d="M236 284 L304 284 L314 412 L226 412 Z" fill="#5b21b6" />
+            <path d="M250 282 Q270 302 290 282" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+
+            <!-- معطف المختبر الأبيض -->
+            <path d="M218 292 C218 276, 248 276, 254 282 L266 342 L252 412 L206 412 Z" fill="url(#coatGrad)" stroke="#7dd3fc" stroke-width="2" />
+            <path d="M322 292 C322 276, 292 276, 286 282 L274 342 L288 412 L334 412 Z" fill="url(#coatGrad)" stroke="#7dd3fc" stroke-width="2" />
+            <polygon points="252,280 267,316 244,306" fill="#f8fafc" stroke="#93c5fd" stroke-width="1.4" />
+            <polygon points="288,280 273,316 296,306" fill="#f8fafc" stroke="#93c5fd" stroke-width="1.4" />
+
+            <!-- شارة علمية وورقة ملاحظات في جيب المعطف -->
+            <rect x="284" y="340" width="24" height="19" rx="4" fill="#fdf2f8" stroke="#f472b6" stroke-width="1.5" />
+            <circle cx="296" cy="349.5" r="4" fill="#ec4899" opacity="0.85" />
+            <line x1="288" y1="328" x2="288" y2="342" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" />
+
+            <!-- الذراع اليمنى (تلوّح في البداية والنهاية) -->
+            <g class="arm-right arm-wave" id="arm-right">
+              <path d="M196 296 Q208 286 222 296 L220 356 Q208 362 196 356 Z" fill="url(#coatGrad)" stroke="#7dd3fc" stroke-width="2" />
+              <rect x="197" y="346" width="22" height="9" rx="3" fill="#7c3aed" />
+              <circle cx="208" cy="364" r="10.5" fill="#fde2cc" stroke="#e5a97e" stroke-width="1.5" />
+            </g>
+
+            <!-- الذراع اليسرى (تشير إلى الكأس والأدوات أثناء الشرح) -->
+            <g class="arm-left" id="arm-left">
+              <path d="M318 296 Q332 286 344 296 L344 356 Q332 362 318 356 Z" fill="url(#coatGrad)" stroke="#7dd3fc" stroke-width="2" />
+              <rect x="321" y="346" width="22" height="9" rx="3" fill="#ec4899" />
+              <circle cx="332" cy="364" r="10.5" fill="#fde2cc" stroke="#e5a97e" stroke-width="1.5" />
+              <line x1="338" y1="362" x2="352" y2="356" stroke="#fde2cc" stroke-width="5.5" stroke-linecap="round" />
+            </g>
+
+            <!-- الرأس والملامح المشرقة -->
+            <g class="scientist-head" id="scientist-head">
+              <rect x="259" y="264" width="22" height="22" rx="8" fill="#f7cfa8" />
+              <path d="M230 226 C230 192, 310 192, 310 226 C310 254, 290 272, 270 272 C250 272, 230 254, 230 226 Z" fill="#fde2cc" stroke="#f0be96" stroke-width="1.5" />
+
+              <!-- خدود وردية ناعمة -->
+              <ellipse cx="245" cy="244" rx="8" ry="4.5" fill="#f472b6" opacity="0.52" />
+              <ellipse cx="295" cy="244" rx="8" ry="4.5" fill="#f472b6" opacity="0.52" />
+
+              <!-- عيون بنفسجية لامعة مع رموش -->
+              <g class="eye-blink">
+                <ellipse cx="254" cy="231" rx="6.5" ry="7.2" fill="#4c1d95" />
+                <circle cx="254" cy="232.5" r="4.2" fill="#7c3aed" />
+                <circle cx="256" cy="229" r="2.2" fill="#ffffff" />
+                <circle cx="252" cy="234.5" r="1.1" fill="#f9a8d4" />
+                <path d="M247 227 Q254 222 261 227" fill="none" stroke="#2e1065" stroke-width="2.2" stroke-linecap="round" />
+              </g>
+              <g class="eye-blink">
+                <ellipse cx="286" cy="231" rx="6.5" ry="7.2" fill="#4c1d95" />
+                <circle cx="286" cy="232.5" r="4.2" fill="#7c3aed" />
+                <circle cx="288" cy="229" r="2.2" fill="#ffffff" />
+                <circle cx="284" cy="234.5" r="1.1" fill="#f9a8d4" />
+                <path d="M279 227 Q286 222 293 227" fill="none" stroke="#2e1065" stroke-width="2.2" stroke-linecap="round" />
+              </g>
+
+              <!-- نظارة علمية رقيقة -->
+              <g fill="none" stroke="#38bdf8" stroke-width="2">
+                <rect x="241" y="221" width="26" height="20" rx="8" fill="#e0f2fe" fill-opacity="0.14" />
+                <rect x="273" y="221" width="26" height="20" rx="8" fill="#e0f2fe" fill-opacity="0.14" />
+                <line x1="267" y1="230" x2="273" y2="230" />
+              </g>
+
+              <!-- حواجب وابتسامة متحركة مع الكلام -->
+              <path d="M244 214 Q254 209 263 214" fill="none" stroke="#78350f" stroke-width="2.4" stroke-linecap="round" />
+              <path d="M277 214 Q286 209 296 214" fill="none" stroke="#78350f" stroke-width="2.4" stroke-linecap="round" />
+              <path d="M270 235 L268 242 L272 243" fill="none" stroke="#d99b72" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+              <ellipse cx="270" cy="254" rx="6.5" ry="4.5" fill="#db2777" class="mouth-talk" />
+              <path d="M261 251 Q270 259 279 251" fill="none" stroke="#9d174d" stroke-width="2.1" stroke-linecap="round" />
+
+              <!-- شعر كستنائي مع غرة جانبية وطوق وردي -->
+              <path d="M226 228 C222 184, 318 184, 314 228 C306 208, 288 202, 272 212 C258 220, 242 216, 226 228 Z" fill="#92400e" />
+              <path d="M284 196 C298 202, 306 216, 304 232 C296 220, 286 212, 276 208 Z" fill="#b45309" />
+              <path d="M242 200 Q268 191 294 200" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" opacity="0.65" />
+              <path d="M231 218 Q270 186 309 218" fill="none" stroke="#ec4899" stroke-width="3.2" stroke-linecap="round" />
+              <circle cx="298" cy="204" r="5" fill="#f472b6" stroke="#fbcfe8" stroke-width="1.2" />
+            </g>
+          </g>
+        </g>
+
+        <!-- طاولة المختبر -->
+        <g id="lab-table">
+          <rect x="35" y="388" width="890" height="24" rx="8" fill="url(#tableTop)" stroke="#60a5fa" stroke-opacity="0.35" stroke-width="1.5" />
+          <rect x="52" y="412" width="856" height="128" fill="url(#tableFront)" />
+          <line x1="48" y1="390" x2="912" y2="390" stroke="#f9a8d4" stroke-opacity="0.4" stroke-width="2" />
+        </g>
+
+        <!-- منطقة التجربة: الكأس + السخان -->
+        <g id="experiment-zone" transform="translate(565, 225)">
+          <g id="heater-unit" transform="translate(0, 128)">
+            <rect x="10" y="24" width="122" height="18" rx="6" fill="#334155" stroke="#64748b" stroke-width="1.5" />
+            <rect x="28" y="4" width="86" height="22" rx="5" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+            <circle cx="48" cy="33" r="4" fill="#ef4444" opacity="0.6" id="heater-led" />
+            <line x1="20" y1="2" x2="122" y2="2" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" />
+
+            <g class="heat-fx" id="heat-fx-flame">
+              <path d="M46 2 C46 -18, 60 -26, 71 -34 C82 -26, 96 -18, 96 2 Z" fill="url(#flameGrad)" class="flame-inner" opacity="0.92" />
+              <path d="M58 2 C58 -10, 65 -16, 71 -22 C77 -16, 84 -10, 84 2 Z" fill="#fef9c3" class="flame-inner" />
+              <path d="M36 -6 Q30 -16 36 -26" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" opacity="0.8" />
+              <path d="M106 -6 Q112 -16 106 -26" fill="none" stroke="#fb923c" stroke-width="2" stroke-linecap="round" opacity="0.8" />
+            </g>
+          </g>
+
+          <g id="cobalt-beaker" transform="translate(18, 12)">
+            <g class="heat-fx" id="heat-fx-steam">
+              <circle cx="38" cy="6" r="8" fill="#e0f2fe" class="steam" />
+              <circle cx="56" cy="2" r="10" fill="#bae6fd" class="steam s2" />
+              <circle cx="70" cy="8" r="7" fill="#f0f9ff" class="steam s3" />
+            </g>
+
+            <rect id="cobalt-liquid" x="10" y="54" width="86" height="62" rx="10" fill="#ec4899" opacity="0.92" />
+            <ellipse id="cobalt-surface" cx="53" cy="54" rx="43" ry="7" fill="#f9a8d4" opacity="0.95" />
+
+            <g class="heat-fx" id="heat-fx-bubbles">
+              <circle cx="32" cy="106" r="4" fill="#ffffff" opacity="0.85" class="bubble" />
+              <circle cx="52" cy="110" r="5" fill="#e0f2fe" opacity="0.8" class="bubble b2" />
+              <circle cx="72" cy="104" r="3.5" fill="#ffffff" opacity="0.85" class="bubble b3" />
+              <circle cx="44" cy="102" r="3" fill="#bae6fd" opacity="0.8" class="bubble b4" />
+            </g>
+
+            <path d="M6 12 L10 112 Q10 120 20 120 L86 120 Q96 120 96 112 L100 12" fill="url(#glassGrad)" stroke="#e0f2fe" stroke-width="2.6" />
+            <ellipse cx="53" cy="12" rx="47" ry="8" fill="none" stroke="#e0f2fe" stroke-width="2.6" />
+            <g stroke="#e0f2fe" stroke-opacity="0.6" stroke-width="1.5">
+              <line x1="20" y1="42" x2="32" y2="42" />
+              <line x1="20" y1="62" x2="30" y2="62" />
+              <line x1="20" y1="82" x2="34" y2="82" />
+              <line x1="20" y1="102" x2="29" y2="102" />
+            </g>
+            <line x1="82" y1="26" x2="80" y2="108" stroke="#ffffff" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round" />
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- طبقة النجوم الاحتفالية -->
+    <div class="celebration-layer" id="celebration-layer"></div>
+
+    <!-- طبقة البطاقات الجانبية -->
+    <div class="ui-layer">
+      <!-- المشهد 1 -->
+      <div class="side-card visible" id="intro-card">
+        <div class="game-title">🧪 سرّ اللون المفقود</div>
+        <div class="card-subtitle">كلوريد الكوبالت سداسي الماء • الكيمياء (ثاني ثانوي)</div>
+        <p class="card-text">
+          «أهلًا بكِ أيتها العالمة الصغيرة! اليوم سنكتشف سرًا كيميائيًا مدهشًا، فهل أنتِ مستعدة؟»
+        </p>
+        <button class="primary-btn" id="btn-start">ابدئي التجربة ✨</button>
+      </div>
+
+      <!-- المشهد 2 -->
+      <div class="side-card hidden-pos" id="quiz-card">
+        <div class="quiz-title">🔍 ما هي المادة الموجودة داخل هذا الكأس؟</div>
+        <div class="options-list">
+          <button class="opt-btn" data-ans="a">أ) كلوريد الصوديوم</button>
+          <button class="opt-btn" data-ans="b">ب) كلوريد الكوبالت سداسي الماء</button>
+          <button class="opt-btn" data-ans="c">ج) كبريتات النحاس</button>
+        </div>
+        <div class="feedback-pill" id="quiz-feedback"></div>
+      </div>
+
+      <!-- المشهد 3 -->
+      <div class="side-card hidden-pos" id="heat-card">
+        <div class="quiz-title" style="color:#f9a8d4;">🔥 تحدي التسخين</div>
+        <p class="card-text" style="margin-bottom:6px;">
+          «عند التسخين يفقد كلوريد الكوبالت سداسي الماء ماء التبلور، ويتحول إلى كلوريد الكوبالت اللامائي ذي اللون الأزرق.»
+        </p>
+        <div style="font-size:11px;color:#cbd5e1;">جاري التسخين وفقدان ماء التبلور...</div>
+        <div class="heat-progress-wrap">
+          <div class="heat-progress-bar" id="heat-progress-bar"></div>
+        </div>
+      </div>
+
+      <!-- المشهد 4 -->
+      <div class="side-card hidden-pos" id="explain-card">
+        <div class="quiz-title">📘 التفسير العلمي</div>
+        <div class="compare-row">
+          <div class="label"><span class="swatch pink"></span> قبل التسخين:</div>
+          <div>كلوريد الكوبالت سداسي الماء (<span class="formula">CoCl₂·6H₂O</span>) — اللون: وردي</div>
+        </div>
+        <div class="compare-row">
+          <div class="label"><span class="swatch blue"></span> بعد التسخين وفقدان ماء التبلور:</div>
+          <div>كلوريد الكوبالت اللامائي (<span class="formula">CoCl₂</span>) — اللون: أزرق</div>
+        </div>
+        <div class="equation-box">CoCl₂·6H₂O → CoCl₂ + 6H₂O</div>
+        <p class="card-text" style="margin-bottom:0;font-size:12px;">
+          «لقد اكتشفنا أن فقدان ماء التبلور يؤدي إلى تغير لون المركب من الوردي إلى الأزرق.»
+        </p>
+      </div>
+
+      <!-- المشهد 5 -->
+      <div class="side-card hidden-pos" id="end-card">
+        <div class="game-title" style="justify-content:center;">🎉 أحسنتِ، اكتملت التجربة بنجاح</div>
+        <p class="card-text">
+          «رائع! لقد اكتشفتِ سرّ تغيّر اللون، وأصبحتِ الآن أكثر معرفة بالكيمياء!»
+        </p>
+        <button class="primary-btn" id="btn-restart">إعادة التجربة 🔄</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* -----------------------------
+         العناصر الأساسية
+      ----------------------------- */
+      const cameraRig = document.getElementById("camera-rig");
+      const sceneLabel = document.getElementById("scene-label");
+      const sceneDot = document.getElementById("scene-dot");
+      const scientistChar = document.getElementById("scientist-char");
+      const armRight = document.getElementById("arm-right");
+      const armLeft = document.getElementById("arm-left");
+
+      const introCard = document.getElementById("intro-card");
+      const quizCard = document.getElementById("quiz-card");
+      const heatCard = document.getElementById("heat-card");
+      const explainCard = document.getElementById("explain-card");
+      const endCard = document.getElementById("end-card");
+
+      const btnStart = document.getElementById("btn-start");
+      const btnRestart = document.getElementById("btn-restart");
+      const btnMute = document.getElementById("btn-mute");
+      const btnReplayVoice = document.getElementById("btn-replay-voice");
+      const quizFeedback = document.getElementById("quiz-feedback");
+      const optButtons = Array.from(document.querySelectorAll(".opt-btn"));
+
+      const heatFxFlame = document.getElementById("heat-fx-flame");
+      const heatFxSteam = document.getElementById("heat-fx-steam");
+      const heatFxBubbles = document.getElementById("heat-fx-bubbles");
+      const heaterLed = document.getElementById("heater-led");
+      const cobaltLiquid = document.getElementById("cobalt-liquid");
+      const cobaltSurface = document.getElementById("cobalt-surface");
+      const ambientGlow1 = document.getElementById("ambient-glow-1");
+      const heatProgressBar = document.getElementById("heat-progress-bar");
+      const celebrationLayer = document.getElementById("celebration-layer");
+
+      /* -----------------------------
+         متغيرات الحالة + متغير عام للصوت
+      ----------------------------- */
+      let isMuted = false;
+      let currentSpeechText = "";
+      let currentUtterance = null;
+      let speechIdCounter = 0;
+      let activeTimers = [];
+      let audioCtx = null;
+
+      const NARRATION = {
+        intro: "أهلًا بكِ أيتها العالمة الصغيرة! اليوم سنكتشف سرًا كيميائيًا مدهشًا، فهل أنتِ مستعدة؟",
+        quiz: "ما هي المادة الموجودة داخل هذا الكأس؟",
+        correct: "أحسنتِ! إجابة صحيحة.",
+        wrong: "حاولي مرة أخرى.",
+        heat: "عند التسخين يفقد كلوريد الكوبالت سداسي الماء ماء التبلور، ويتحول إلى كلوريد الكوبالت اللامائي ذي اللون الأزرق.",
+        explain: "لقد اكتشفنا أن فقدان ماء التبلور يؤدي إلى تغير لون المركب من الوردي إلى الأزرق.",
+        end: "رائع! لقد اكتشفتِ سرّ تغيّر اللون، وأصبحتِ الآن أكثر معرفة بالكيمياء!"
+      };
+
+      function clearAllTimers() {
+        activeTimers.forEach((id) => clearTimeout(id));
+        activeTimers = [];
+      }
+
+      function schedule(fn, delay) {
+        const id = setTimeout(fn, delay);
+        activeTimers.push(id);
+        return id;
+      }
+
+      /* -----------------------------
+         محرك المؤثرات الصوتية (Web Audio API)
+      ----------------------------- */
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTone(freq, duration = 0.25, type = "sine", gainVal = 0.08, delay = 0) {
+        if (isMuted || !audioCtx) return;
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.04);
+      }
+
+      const SFX = {
+        welcome() {
+          ensureAudio();
+          [392, 493.88, 587.33, 783.99].forEach((f, i) => playTone(f, 0.45, "sine", 0.05, i * 0.12));
+        },
+        beakerChime() {
+          ensureAudio();
+          playTone(880, 0.35, "triangle", 0.06, 0);
+          playTone(1174.66, 0.45, "sine", 0.05, 0.1);
+        },
+        questionPing() {
+          ensureAudio();
+          playTone(523.25, 0.16, "sine", 0.06, 0);
+          playTone(659.25, 0.22, "sine", 0.06, 0.12);
+        },
+        success() {
+          ensureAudio();
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.32, "triangle", 0.08, i * 0.09));
+        },
+        error() {
+          ensureAudio();
+          playTone(260, 0.18, "sawtooth", 0.05, 0);
+          playTone(210, 0.24, "sawtooth", 0.05, 0.12);
+        },
+        heaterOn() {
+          ensureAudio();
+          playTone(160, 0.45, "triangle", 0.06, 0);
+          playTone(220, 0.4, "sine", 0.045, 0.1);
+        },
+        colorShift() {
+          if (isMuted || !audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 3.8);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.04, now + 0.5);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 4.0);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 4.1);
+        },
+        victory() {
+          ensureAudio();
+          [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((f, i) => playTone(f, 0.48, "triangle", 0.075, i * 0.11));
+        }
+      };
+
+      /* -----------------------------
+         التعليق الصوتي العربي مع انتظار onend الفعلي
+      ----------------------------- */
+      function stopSpeech() {
+        speechIdCounter++;
+        try {
+          if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        } catch (_) {}
+        currentUtterance = null;
+        scientistChar.classList.remove("speaking");
+      }
+
+      function speakArabic(text, onComplete, fallbackMs = 3500) {
+        currentSpeechText = text;
+        stopSpeech();
+        const myId = speechIdCounter;
+        let finished = false;
+
+        function done() {
+          if (finished || myId !== speechIdCounter) return;
+          finished = true;
+          scientistChar.classList.remove("speaking");
+          if (typeof onComplete === "function") onComplete();
+        }
+
+        if (isMuted || !("speechSynthesis" in window)) {
+          schedule(done, fallbackMs);
+          return;
+        }
+
+        try {
+          const utter = new SpeechSynthesisUtterance(text);
+          currentUtterance = utter;
+          utter.lang = "ar-SA";
+          utter.rate = 0.92;
+          utter.pitch = 1.06;
+
+          utter.onstart = () => {
+            if (myId === speechIdCounter) scientistChar.classList.add("speaking");
+          };
+          utter.onend = () => {
+            currentUtterance = null;
+            done();
+          };
+          utter.onerror = () => {
+            currentUtterance = null;
+            schedule(done, 1200);
+          };
+
+          window.speechSynthesis.speak(utter);
+        } catch (_) {
+          schedule(done, fallbackMs);
+        }
+      }
+
+      /* -----------------------------
+         إدارة البطاقات وحركات العالمة
+      ----------------------------- */
+      function hideAllCards() {
+        [introCard, quizCard, heatCard, explainCard, endCard].forEach((el) => {
+          el.classList.remove("visible");
+          el.classList.add("hidden-pos");
+        });
+      }
+
+      function showCard(el) {
+        hideAllCards();
+        el.classList.remove("hidden-pos");
+        void el.offsetWidth;
+        el.classList.add("visible");
+      }
+
+      function setScientistPose(pose) {
+        armRight.classList.remove("arm-wave");
+        armLeft.classList.remove("arm-point");
+        if (pose === "wave") armRight.classList.add("arm-wave");
+        else if (pose === "point") armLeft.classList.add("arm-point");
+      }
+
+      function buildCelebration() {
+        celebrationLayer.innerHTML = "";
+        const symbols = ["✨", "⭐", "🧪", "💎", "🌟"];
+        for (let i = 0; i < 24; i++) {
+          const s = document.createElement("div");
+          s.className = "star-piece";
+          s.textContent = symbols[i % symbols.length];
+          s.style.left = Math.random() * 96 + "%";
+          s.style.animationDelay = (Math.random() * 2.2) + "s";
+          s.style.animationDuration = (3 + Math.random() * 2.2) + "s";
+          s.style.fontSize = (14 + Math.random() * 12) + "px";
+          celebrationLayer.appendChild(s);
+        }
+      }
+
+      /* -----------------------------
+         إعادة تعيين الحالة والمشاهد الخمسة
+      ----------------------------- */
+      function resetVisualState() {
+        clearAllTimers();
+        stopSpeech();
+        celebrationLayer.classList.remove("active");
+
+        cobaltLiquid.style.transition = "none";
+        cobaltSurface.style.transition = "none";
+        cobaltLiquid.setAttribute("fill", "#ec4899");
+        cobaltSurface.setAttribute("fill", "#f9a8d4");
+        ambientGlow1.setAttribute("fill", "url(#glowPink)");
+        sceneDot.classList.remove("blue");
+
+        heatFxFlame.classList.remove("active");
+        heatFxSteam.classList.remove("active");
+        heatFxBubbles.classList.remove("active");
+        heaterLed.setAttribute("fill", "#ef4444");
+        heaterLed.setAttribute("opacity", "0.6");
+
+        heatProgressBar.style.transition = "none";
+        heatProgressBar.style.width = "0%";
+
+        optButtons.forEach((btn) => {
+          btn.disabled = false;
+          btn.classList.remove("correct", "wrong");
+        });
+        quizFeedback.className = "feedback-pill";
+        quizFeedback.textContent = "";
+      }
+
+      function goScene1Intro() {
+        resetVisualState();
+        sceneLabel.textContent = "المشهد 1: دخول المختبر";
+        cameraRig.className = "camera-rig cam-intro";
+        setScientistPose("wave");
+        showCard(introCard);
+        currentSpeechText = NARRATION.intro;
+      }
+
+      function goScene2Quiz() {
+        clearAllTimers();
+        sceneLabel.textContent = "المشهد 2: اكتشاف المادة";
+        cameraRig.className = "camera-rig cam-beaker";
+        setScientistPose("point");
+        SFX.beakerChime();
+        showCard(quizCard);
+        schedule(() => SFX.questionPing(), 400);
+        schedule(() => speakArabic(NARRATION.quiz, null, 2800), 650);
+      }
+
+      function goScene3Heat() {
+        clearAllTimers();
+        sceneLabel.textContent = "المشهد 3: تحدي التسخين";
+        cameraRig.className = "camera-rig cam-heat";
+        setScientistPose("point");
+        showCard(heatCard);
+
+        SFX.heaterOn();
+        heaterLed.setAttribute("fill", "#22c55e");
+        heaterLed.setAttribute("opacity", "1");
+        heatFxFlame.classList.add("active");
+        heatFxBubbles.classList.add("active");
+        heatFxSteam.classList.add("active");
+
+        cobaltLiquid.style.transition = "fill 4.8s ease-in-out";
+        cobaltSurface.style.transition = "fill 4.8s ease-in-out";
+        heatProgressBar.style.transition = "width 4.8s linear";
+
+        schedule(() => {
+          cobaltLiquid.setAttribute("fill", "#2563eb");
+          cobaltSurface.setAttribute("fill", "#7dd3fc");
+          ambientGlow1.setAttribute("fill", "url(#glowBlue)");
+          sceneDot.classList.add("blue");
+          heatProgressBar.style.width = "100%";
+          SFX.colorShift();
+
+          speakArabic(NARRATION.heat, () => {
+            schedule(() => goScene4Explain(), 900);
+          }, 6000);
+        }, 120);
+      }
+
+      function goScene4Explain() {
+        clearAllTimers();
+        sceneLabel.textContent = "المشهد 4: التفسير العلمي";
+        cameraRig.className = "camera-rig cam-explain";
+        setScientistPose("point");
+        showCard(explainCard);
+
+        speakArabic(NARRATION.explain, () => {
+          schedule(() => goScene5End(), 1200);
+        }, 5500);
+      }
+
+      function goScene5End() {
+        clearAllTimers();
+        sceneLabel.textContent = "المشهد 5: نهاية التجربة";
+        cameraRig.className = "camera-rig cam-end";
+        setScientistPose("wave");
+        showCard(endCard);
+        buildCelebration();
+        celebrationLayer.classList.add("active");
+        SFX.victory();
+        speakArabic(NARRATION.end, null, 4500);
+      }
+
+      /* -----------------------------
+         ربط الأزرار والتفاعلات
+      ----------------------------- */
+      btnStart.addEventListener("click", () => {
+        ensureAudio();
+        btnStart.disabled = true;
+        SFX.welcome();
+        speakArabic(NARRATION.intro, () => {
+          btnStart.disabled = false;
+          schedule(() => goScene2Quiz(), 450);
+        }, 4200);
+      });
+
+      btnRestart.addEventListener("click", () => {
+        ensureAudio();
+        goScene1Intro();
+        SFX.welcome();
+      });
+
+      btnMute.addEventListener("click", () => {
+        ensureAudio();
+        isMuted = !isMuted;
+        btnMute.textContent = isMuted ? "🔇" : "🔊";
+        btnMute.classList.toggle("muted", isMuted);
+        if (isMuted) stopSpeech();
+      });
+
+      btnReplayVoice.addEventListener("click", () => {
+        ensureAudio();
+        if (currentSpeechText) speakArabic(currentSpeechText, null, 3000);
+      });
+
+      optButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          ensureAudio();
+          const ans = btn.dataset.ans;
+          if (ans === "b") {
+            optButtons.forEach((b) => (b.disabled = true));
+            btn.classList.add("correct");
+            quizFeedback.textContent = "أحسنتِ! إجابة صحيحة ✨";
+            quizFeedback.className = "feedback-pill show-ok";
+            SFX.success();
+            speakArabic(NARRATION.correct, () => {
+              schedule(() => goScene3Heat(), 500);
+            }, 2200);
+          } else {
+            btn.classList.remove("wrong");
+            void btn.offsetWidth;
+            btn.classList.add("wrong");
+            quizFeedback.textContent = "حاولي مرة أخرى";
+            quizFeedback.className = "feedback-pill show-err";
+            SFX.error();
+            speakArabic(NARRATION.wrong, null, 1800);
+          }
+        });
+      });
+
+      goScene1Intro();
+    })();
+  </script>
+</body>
+</html>
